@@ -89,6 +89,11 @@ main { flex: 1; display: grid; grid-template-columns: minmax(340px, 38%) 1fr; mi
 .mark.checking { background: var(--panel); }
 a.button { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; color: var(--text); }
 a.button:hover { text-decoration: none; border-color: #444a57; }
+.intro { color: #c9cdd4; margin: 8px 0 0; }
+.status { font-size: 12px; font-weight: 600; }
+.status.ok { color: var(--pos); }
+.status.missing, .status.error { color: var(--mixed); }
+.status.checking { color: var(--muted); }
 .setup-actions { display: flex; gap: 10px; justify-content: flex-end; }
 .warn { color: var(--mixed); font-size: 13px; }
 .desc { color: #c9cdd4; }

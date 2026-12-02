@@ -28,7 +28,16 @@ function Step({
       <div className="step-text">
         <b>{title}</b>
         <span className="sub">
-          {state === "ok" ? "Logged in." : state === "checking" ? "Checking…" : typeof state === "object" ? state.error : detail}
+          {detail}
+        </span>
+        <span className={`status ${typeof state === "string" ? state : "error"}`}>
+          {state === "ok"
+            ? "You're logged in."
+            : state === "checking"
+              ? "Checking…"
+              : state === "missing"
+                ? "You're not logged in yet."
+                : `Couldn't check: ${state.error}`}
         </span>
       </div>
       {state !== "ok" && (
@@ -69,21 +78,26 @@ export function Setup({ onClose }: { onClose: (humbleOk: boolean) => void }) {
   return (
     <div className="overlay">
       <div className="setup">
-        <h2>Set up Humble Library Browser</h2>
-        <p className="sub">
-          The extension uses your normal browser logins. Log in on each site in another tab, then press Check.
+        <h2>Welcome to Humble Library Browser</h2>
+        <p className="intro">
+          This extension works through the logins you already have in this browser. It never sees or stores your
+          passwords, and everything it loads stays on your computer.
+        </p>
+        <p className="intro">
+          Just make sure you're logged in to the sites below. If one isn't checked yet, click <b>Log in</b>, sign in
+          on the page that opens, then come back here and click <b>Check</b>.
         </p>
         <ol>
           <Step
             title="Humble Bundle"
-            detail="Required: your library and keys come from your Humble account."
+            detail="Needed to load your library: every game, bundle and key you own, and to reveal keys without visiting Humble's site."
             loginUrl="https://www.humblebundle.com/login"
             state={humble}
             onCheck={checkHumble}
           />
           <Step
             title="Steam (optional)"
-            detail="Shows which games you already own and enables one-click key activation."
+            detail="Ratings, screenshots and details work without it. Logging in also shows which games you already own or wishlisted, and lets you add a key to your Steam account in one click."
             loginUrl="https://store.steampowered.com/login/"
             state={steam}
             onCheck={checkSteam}
