@@ -1,9 +1,22 @@
 {
   "manifest_version": 3,
   "name": "Humble Library Browser",
-  "version": "0.2.0",
-  "description": "Browse your Humble Bundle library and keys, with Steam screenshots and reviews.",
-  "action": { "default_title": "Open Humble library" },
+  "version": "0.3.0",
+  "description": "A fast, searchable view of your Humble Bundle library and keys, with Steam ratings, screenshots and one-click key activation.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Open Humble library",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
   "background": { "service_worker": "background.js", "type": "module" },
   "permissions": ["storage", "unlimitedStorage", "scripting", "tabs"],
   "host_permissions": [

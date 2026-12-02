@@ -3,6 +3,7 @@ import { ActionIdError, getActionId, loadLibrary, NotLoggedInError, setActionId 
 import { LIBRARY_URL, toItems, type LibraryItem } from "./model";
 import { cachedInfoFor, enrichAll, ratingClass, type SteamInfo } from "./steamInfo";
 import { Detail } from "./Detail";
+import { Setup, SETUP_DONE_KEY } from "./Setup";
 import { getUserData } from "../steam";
 
 type KeyFilter = "all" | "unrevealed" | "revealed" | "expired" | "downloads";
@@ -57,6 +58,12 @@ export function App() {
     }
   };
   useEffect(() => { void loadUser(); }, []);
+
+  // Show the setup screen on first run.
+  const [showSetup, setShowSetup] = useState(false);
+  useEffect(() => {
+    chrome.storage.local.get(SETUP_DONE_KEY).then((v) => { if (!v[SETUP_DONE_KEY]) setShowSetup(true); });
+  }, []);
 
   const onRevealed = useCallback((itemId: string, key: string) => {
     const update = (it: LibraryItem): LibraryItem => (it.id === itemId ? { ...it, key, keyState: "revealed" } : it);
@@ -148,11 +155,21 @@ export function App() {
 
   return (
     <div className="layout">
+      {showSetup && (
+        <Setup
+          onClose={(humbleOk) => {
+            setShowSetup(false);
+            void loadUser(true);
+            if (humbleOk && status.kind !== "ready") void load(true);
+          }}
+        />
+      )}
       <header>
         <div className="row">
           <h1>Humble Library</h1>
           <input className="search" autoFocus placeholder="Search games or bundles" value={query} onChange={(e) => setQuery(e.target.value)} />
           <button className="ghost" onClick={() => load(true)} disabled={status.kind === "loading"} title="Reload from Humble">↻ Refresh</button>
+          <button className="ghost setup-btn" onClick={() => setShowSetup(true)} title="Check Humble and Steam logins">Setup</button>
         </div>
         <div className="row">
           <div className="chips">

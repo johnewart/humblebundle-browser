@@ -2,6 +2,7 @@
 // POST /home/library/content/{item id}, body [itemId, keyType, "$undefined"], answer
 // {"success":true,"key":"..."}. Revealing is PERMANENT: the key can no longer be gifted.
 import { runInSite } from "./tabs";
+import { discoverActions, REVEAL_ACTION } from "./humbleActions";
 
 export const DEFAULT_REVEAL_ACTION_ID = "70a063d851fa8043a39d236fb1e55ae89f6d4e56dc";
 const REVEAL_ACTION_KEY = "humble:revealActionId";
@@ -42,14 +43,27 @@ async function postReveal(actionId: string, tree: string, itemId: string, keyTyp
 }
 
 export async function revealKey(itemId: string, keyType: string): Promise<string> {
-  const actionId = await getRevealActionId();
-  const r = await runInSite(
-    "https://www.humblebundle.com/*",
-    "https://www.humblebundle.com/home/library",
-    postReveal,
-    [actionId, routerTree(itemId), itemId, keyType],
-  );
-  if (r.status === 404 || /server action/i.test(r.text)) {
+  const send = (actionId: string) =>
+    runInSite("https://www.humblebundle.com/*", "https://www.humblebundle.com/home/library", postReveal, [
+      actionId,
+      routerTree(itemId),
+      itemId,
+      keyType,
+    ]);
+  const rejected = (r: { status: number; text: string }) => r.status === 400 || r.status === 404 || /server action/i.test(r.text);
+
+  let actionId = await getRevealActionId();
+  let r = await send(actionId);
+  if (rejected(r)) {
+    // A rejected action does nothing on Humble's side, so retrying with the current hash is safe.
+    const fresh = (await discoverActions(itemId).catch(() => ({} as Record<string, string>)))[REVEAL_ACTION];
+    if (fresh && fresh !== actionId) {
+      actionId = fresh;
+      await setRevealActionId(fresh);
+      r = await send(actionId);
+    }
+  }
+  if (rejected(r)) {
     throw new RevealActionIdError(`Humble rejected the reveal action (HTTP ${r.status}); its action ID is probably outdated.`);
   }
   if (!r.type.includes("x-component")) throw new Error(`Not logged in to Humble, or unexpected answer (HTTP ${r.status}).`);

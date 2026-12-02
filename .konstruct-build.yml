@@ -1,0 +1,25 @@
+packages:
+  extension:
+    root: .
+    dependencies:
+      build:
+      - node:20.19.2
+    build_targets:
+    - name: install
+      commands:
+      - npm install
+      description: Install npm dependencies
+    - name: build
+      commands:
+      - npm run typecheck
+      - npm run build
+      require_targets:
+      - install
+      description: Type-check and build the extension into dist/
+    - name: package
+      commands:
+      - npm run package
+      require_targets:
+      - install
+      description: Type-check, build and zip dist/ into humble-library-browser.zip
+        for the Chrome Web Store

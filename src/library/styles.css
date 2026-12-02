@@ -76,6 +76,20 @@ main { flex: 1; display: grid; grid-template-columns: minmax(340px, 38%) 1fr; mi
 .primary { background: var(--accent); border-color: var(--accent); color: #0b1220; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
 .primary:disabled { opacity: 0.6; cursor: default; }
 .ok { color: var(--pos); }
+.setup-btn { margin-left: 0; }
+.overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; z-index: 10; }
+.setup { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 24px 28px; width: min(600px, 92vw); }
+.setup h2 { margin: 0 0 4px; font-size: 20px; }
+.setup ol { list-style: none; padding: 0; margin: 18px 0; display: flex; flex-direction: column; gap: 10px; }
+.step { display: flex; align-items: center; gap: 12px; background: var(--raised); border-radius: 8px; padding: 10px 14px; }
+.step-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mark { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none; }
+.mark.ok { background: rgba(95, 184, 106, 0.18); color: var(--pos); }
+.mark.missing, .mark.error { background: rgba(201, 164, 58, 0.18); color: var(--mixed); }
+.mark.checking { background: var(--panel); }
+a.button { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; color: var(--text); }
+a.button:hover { text-decoration: none; border-color: #444a57; }
+.setup-actions { display: flex; gap: 10px; justify-content: flex-end; }
 .warn { color: var(--mixed); font-size: 13px; }
 .desc { color: #c9cdd4; }
 .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; }

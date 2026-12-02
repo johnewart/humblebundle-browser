@@ -2,6 +2,7 @@
 // Next.js refuses server actions whose Origin is not humblebundle.com, so the request is
 // run inside a humblebundle.com tab via chrome.scripting (opened in the background if needed).
 import { cached, DAY } from "./cache";
+import { discoverActions, LIBRARY_ACTION } from "./humbleActions";
 
 const LIBRARY_URL = "https://www.humblebundle.com/home/library";
 
@@ -121,13 +122,35 @@ async function fetchPage(tabId: number, actionId: string, page: number): Promise
   const r = injected?.result as { status: number; type: string; text: string } | undefined;
   if (!r) throw new Error("Could not run the request in the Humble tab.");
   if (r.status === 401 || r.status === 403) throw new NotLoggedInError();
-  if (r.status === 404 || /server action/i.test(r.text)) {
+  if (r.status === 400 || r.status === 404 || /server action/i.test(r.text)) {
     throw new ActionIdError(`Humble rejected the library action (HTTP ${r.status}); the action ID is probably outdated.`);
   }
   if (!r.type.includes("x-component")) throw new NotLoggedInError();
   const parsed = parseRsc(r.text);
   if (!parsed) throw new Error(`Unexpected response from Humble (HTTP ${r.status}): ${r.text.slice(0, 300)}`);
   return parsed;
+}
+
+/** For the setup screen: can we read the library? Finds a new action hash once if needed. */
+export async function checkHumbleLogin(): Promise<boolean> {
+  const tabId = await humbleTab();
+  try {
+    await fetchPage(tabId, await getActionId(), 1);
+    return true;
+  } catch (e) {
+    if (e instanceof NotLoggedInError) return false;
+    if (!(e instanceof ActionIdError)) throw e;
+    const fresh = (await discoverActions().catch(() => ({} as Record<string, string>)))[LIBRARY_ACTION];
+    if (!fresh) throw e;
+    await setActionId(fresh);
+    try {
+      await fetchPage(tabId, fresh, 1);
+      return true;
+    } catch (e2) {
+      if (e2 instanceof NotLoggedInError) return false;
+      throw e2;
+    }
+  }
 }
 
 /** Loads the whole library, page by page. Cached for a day; force reloads. */
@@ -137,12 +160,27 @@ export async function loadLibrary(
 ): Promise<HumbleEntitlement[]> {
   return cached("humble:library", DAY, async () => {
     const tabId = await humbleTab();
-    const actionId = await getActionId();
+    let actionId = await getActionId();
+    let refreshed = false;
+    // If Humble rejects the hash (a new release), look up the current one by name and retry once.
+    const fetchWithRefresh = async (page: number): Promise<LibraryPage> => {
+      try {
+        return await fetchPage(tabId, actionId, page);
+      } catch (e) {
+        if (!(e instanceof ActionIdError) || refreshed) throw e;
+        refreshed = true;
+        const fresh = (await discoverActions().catch(() => ({} as Record<string, string>)))[LIBRARY_ACTION];
+        if (!fresh || fresh === actionId) throw e;
+        actionId = fresh;
+        await setActionId(fresh);
+        return fetchPage(tabId, actionId, page);
+      }
+    };
     const all: HumbleEntitlement[] = [];
     let page = 1;
     let totalPages = 1;
     do {
-      const p = await fetchPage(tabId, actionId, page);
+      const p = await fetchWithRefresh(page);
       all.push(...p.results);
       totalPages = p.pagination?.totalPages ?? page;
       onProgress(all.length, p.pagination?.totalDocs ?? all.length);
