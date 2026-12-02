@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Humble Library Browser",
+  "version": "0.2.0",
+  "description": "Browse your Humble Bundle library and keys, with Steam screenshots and reviews.",
+  "action": { "default_title": "Open Humble library" },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["storage", "unlimitedStorage", "scripting", "tabs"],
+  "host_permissions": [
+    "https://www.humblebundle.com/*",
+    "https://store.steampowered.com/*"
+  ]
+}
